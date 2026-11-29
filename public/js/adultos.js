@@ -1,7 +1,9 @@
 // Sección +18: solo fotos y videos marcados como +18.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/+esm';
 
-const sb = createClient('https://mimwoqvbssiexkstvqbo.supabase.co', 'sb_publishable_JRWU4J2TrpVF5eahhVBxaA_8JB4633R', { auth: { persistSession: false } });
+const sb = createClient('https://mimwoqvbssiexkstvqbo.supabase.co', 'sb_publishable_JRWU4J2TrpVF5eahhVBxaA_8JB4633R', {
+  auth: { persistSession: true, autoRefreshToken: true, storage: window.localStorage, lock: async (_n, _t, fn) => await fn() },
+});
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const CLAVE_CLIENTE = 'sakuga.clientId';
 function clientId() {
@@ -13,6 +15,15 @@ function clientId() {
 }
 
 async function iniciar() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) {
+    document.querySelector('main').innerHTML = `
+      <div class="pp-card">
+        <p>Para ver el contenido +18 primero inicia sesión.</p>
+        <a class="pv-btn pv-btn-main pp-btn" href="/?login=1">Iniciar sesión</a>
+      </div>`;
+    return;
+  }
   const h = { headers: { 'X-Client-Id': clientId() } };
   const [w, v, m] = await Promise.all([
     fetch('/api/wallpapers', h).then((r) => r.json()).catch(() => ({ items: [] })),

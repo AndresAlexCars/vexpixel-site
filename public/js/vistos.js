@@ -33,6 +33,7 @@ function ponerBotonAdultos() {
   a.href = '/adultos';
   a.className = 'signin-btn';
   a.textContent = '+18';
+  a.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;min-width:64px;height:36px;padding:0 12px;text-decoration:none;';
   sbtn.before(a);
 }
 
@@ -168,11 +169,38 @@ function mostrarIds() {
   });
 }
 
+// Video destacado (arriba de la galería): borroso con aviso, pero sigue reproduciéndose
+function marcarVideosDestacados() {
+  document.querySelectorAll('video').forEach((v) => {
+    if (v.closest('.wall-grid') || v._adultoChecked) return;
+    const src = v.currentSrc || v.getAttribute('src');
+    const id = src && videoMapa.get(src);
+    if (!id || !adultos.has(id)) return;
+    v._adultoChecked = true;
+    v.style.filter = 'blur(22px) saturate(.85)';
+    const cont = v.parentElement;
+    if (!cont) return;
+    if (getComputedStyle(cont).position === 'static') cont.style.position = 'relative';
+    const aviso = document.createElement('div');
+    aviso.className = 'adult-gate';
+    aviso.style.pointerEvents = 'none';
+    aviso.innerHTML = '<div><p>Esta imagen contiene 18+. ¿Quieres verlo?</p><button type="button">Ver</button></div>';
+    const boton = aviso.querySelector('button');
+    boton.style.pointerEvents = 'auto';
+    boton.addEventListener('click', (e) => {
+      e.stopPropagation();
+      location.href = '/adultos';
+    });
+    cont.appendChild(aviso);
+  });
+}
+
 function escanear() {
   document.querySelectorAll('.wall-grid .wall-card').forEach((card) => {
     if (!card._vigilada) { card._vigilada = true; observador.observe(card); }
   });
   marcarAdultos();
+  marcarVideosDestacados();
   marcarMios();
   mostrarIds();
 }
