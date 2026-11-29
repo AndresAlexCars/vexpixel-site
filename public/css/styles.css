@@ -1941,3 +1941,10 @@ body:has(#settings) { background: var(--bg, #0b0e1a); margin: 0; }
 .ad-vid video { width: 100%; border-radius: 12px; background: #000; }
 .ad-vid p { margin: 6px 0 0; color: #eef0ff; font-size: 14px; }
 @media (min-width: 900px) { .ad-list { grid-template-columns: repeat(2, 1fr); } }
+
+/* Sección +18: borroso con aviso también en las miniaturas */
+.ad-media { position: relative; overflow: hidden; border-radius: 12px; }
+.ad-card img, .ad-vid video { display: block; width: 100%; }
+.ad-card img { aspect-ratio: 3 / 4; object-fit: cover; }
+.is-adult .ad-media img, .is-adult .ad-media video { filter: blur(22px) saturate(.85); transform: scale(1.05); }
+.ad-media .adult-gate { position: absolute; inset: 0; }
