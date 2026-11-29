@@ -21,8 +21,20 @@ function clientId() {
 }
 
 let mapa = new Map();   // url de imagen -> id del fondo
+let videoMapa = new Map(); // url de video -> id del video
 let sesion = null;
 let mios = new Map();   // id del fondo -> emoji que di
+
+function ponerBotonAdultos() {
+  const sbtn = document.getElementById('signin-btn');
+  if (!sbtn || document.getElementById('link-18')) return;
+  const a = document.createElement('a');
+  a.id = 'link-18';
+  a.href = '/adultos';
+  a.className = 'signin-btn';
+  a.textContent = '+18';
+  sbtn.before(a);
+}
 
 async function cargarMapa() {
   try {
@@ -33,6 +45,9 @@ async function cargarMapa() {
       if (w.url) mapa.set(w.url, w.id);
       if (w.thumb) mapa.set(w.thumb, w.id);
     });
+    const rv = await fetch('/api/videos', { headers: { 'X-Client-Id': clientId() } });
+    const { items: vids = [] } = await rv.json();
+    videoMapa = new Map(vids.filter((x) => x.url).map((x) => [x.url, x.id]));
   } catch { /* sin lista no se cuentan vistas */ }
 }
 
@@ -131,21 +146,9 @@ async function cargarAdultos() {
 }
 function marcarAdultos() {
   document.querySelectorAll('.wall-grid .wall-card').forEach((card) => {
-    const src = card.querySelector('img')?.getAttribute('src');
-    const id = src && mapa.get(src);
-    if (!id || !adultos.has(id) || card._adulto) return;
-    card._adulto = true;
-    card.classList.add('is-adult');
-    const medio = card.querySelector('.wall-card__media') || card;
-    const aviso = document.createElement('div');
-    aviso.className = 'adult-gate';
-    aviso.innerHTML = '<div><p>Esta imagen contiene 18+. ¿Quieres verlo?</p><button type="button">Ver</button></div>';
-    aviso.querySelector('button').addEventListener('click', (e) => {
-      e.stopPropagation();
-      card.classList.remove('is-adult');
-      aviso.remove();
-    });
-    medio.appendChild(aviso);
+    const src = card.querySelector('img, video, source')?.getAttribute('src');
+    const id = src && (mapa.get(src) || videoMapa.get(src));
+    if (id && adultos.has(id)) card.style.display = 'none';
   });
 }
 
@@ -164,6 +167,7 @@ sb.auth.onAuthStateChange(async (_e, s) => { sesion = s; await cargarMios(); });
 (async () => {
   const { data } = await sb.auth.getSession();
   sesion = data.session;
+  ponerBotonAdultos();
   await cargarMapa();
   await cargarAdultos();
   await cargarMios();
