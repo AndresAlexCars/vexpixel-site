@@ -24,12 +24,31 @@ async function iniciar() {
   const fotos = (w.items || []).filter((x) => marcados.has(x.id));
   const videos = (v.items || []).filter((x) => marcados.has(x.id));
 
-  document.getElementById('ad-fotos').innerHTML = fotos.length
-    ? fotos.map((f) => `<a class="ad-card" href="/fondo?id=${esc(f.id)}"><img alt="" src="${esc(f.url)}"><span>${esc(f.title)}</span></a>`).join('')
+  const aviso = '<div class="adult-gate"><div><p>Esta imagen contiene 18+. ¿Quieres verlo?</p><button type="button">Ver</button></div></div>';
+
+  const fotosEl = document.getElementById('ad-fotos');
+  fotosEl.innerHTML = fotos.length
+    ? fotos.map((f) => `
+      <div class="ad-card is-adult">
+        <div class="ad-media"><img alt="" src="${esc(f.url)}">${aviso}</div>
+        <a href="/fondo?id=${esc(f.id)}">${esc(f.title)}</a>
+      </div>`).join('')
     : '<p class="pv-empty">No hay fotos +18.</p>';
 
-  document.getElementById('ad-videos').innerHTML = videos.length
-    ? videos.map((x) => `<div class="ad-vid"><video controls preload="metadata" src="${esc(x.url)}"></video><p>${esc(x.title)}</p></div>`).join('')
+  const videosEl = document.getElementById('ad-videos');
+  videosEl.innerHTML = videos.length
+    ? videos.map((x) => `
+      <div class="ad-vid is-adult">
+        <div class="ad-media"><video controls preload="metadata" src="${esc(x.url)}"></video>${aviso}</div>
+        <p>${esc(x.title)}</p>
+      </div>`).join('')
     : '<p class="pv-empty">No hay videos +18.</p>';
+
+  // Botón Ver: quita el borroso de esa tarjeta
+  document.querySelectorAll('.is-adult .adult-gate button').forEach((b) => b.addEventListener('click', () => {
+    const card = b.closest('.is-adult');
+    card.classList.remove('is-adult');
+    card.querySelector('.adult-gate').remove();
+  }));
 }
 iniciar();
