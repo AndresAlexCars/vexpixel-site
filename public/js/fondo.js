@@ -3,6 +3,14 @@ const root = document.getElementById('fondo-root');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KIND = { pc: 'PC · Horizontal', movil: 'Móvil · Vertical' };
 const CLAVE_VISTOS = 'vx-vistos';
+const CLAVE_CLIENTE = 'sakuga.clientId';
+function clientId() {
+  try {
+    let id = localStorage.getItem(CLAVE_CLIENTE);
+    if (!id) { id = crypto.randomUUID(); localStorage.setItem(CLAVE_CLIENTE, id); }
+    return id;
+  } catch { return crypto.randomUUID(); }
+}
 
 function marcarVisto(url) {
   let lista = [];
@@ -16,7 +24,7 @@ async function iniciar() {
   const id = new URLSearchParams(location.search).get('id');
   if (!id) { root.innerHTML = '<p class="pp-empty">Fondo no encontrado.</p>'; return; }
   try {
-    const res = await fetch('/api/wallpapers');
+    const res = await fetch('/api/wallpapers', { headers: { 'X-Client-Id': clientId() } });
     const { items = [] } = await res.json();
     const item = items.find((w) => w.id === id);
     if (!item) { root.innerHTML = '<p class="pp-empty">Fondo no encontrado.</p>'; return; }
