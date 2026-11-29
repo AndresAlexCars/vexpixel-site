@@ -1918,3 +1918,15 @@ body:has(#settings) { background: var(--bg, #0b0e1a); margin: 0; }
 .fd-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .fd-actions .pv-btn { flex: 1; min-width: 160px; text-align: center; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 @media (min-width: 900px) { .fd { grid-template-columns: 1fr 320px; align-items: start; } }
+
+
+/* Contenido 18+: borroso con aviso */
+.wall-card__media { position: relative; overflow: hidden; }
+.wall-card.is-adult .wall-card__media img,
+.fd-img.is-adult img { filter: blur(20px) saturate(.85); transform: scale(1.04); }
+.adult-gate { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 14px;
+  background: rgba(8, 10, 20, .30); z-index: 2; }
+.adult-gate p { margin: 0 0 10px; color: #fff; font-weight: 600; font-size: 14px; text-shadow: 0 2px 8px rgba(0,0,0,.7); }
+.adult-gate button { height: 38px; padding: 0 16px; border-radius: 12px; border: 0; background: #5b6cf0; color: #fff;
+  font: inherit; font-weight: 600; cursor: pointer; }
+.fd-img { position: relative; }
