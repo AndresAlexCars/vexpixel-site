@@ -152,12 +152,29 @@ function marcarAdultos() {
   });
 }
 
+// Solo para administrador (?admin=1): muestra el ID de cada tarjeta para poder marcarlo como +18
+function mostrarIds() {
+  if (!new URLSearchParams(location.search).has('admin')) return;
+  document.querySelectorAll('.wall-grid .wall-card').forEach((card) => {
+    if (card.querySelector('.vx-id')) return;
+    const src = card.querySelector('img, video, source')?.getAttribute('src');
+    const id = src && (mapa.get(src) || videoMapa.get(src));
+    if (!id) return;
+    const etiqueta = document.createElement('small');
+    etiqueta.className = 'vx-id';
+    etiqueta.textContent = 'ID: ' + id;
+    etiqueta.style.cssText = 'display:block;margin-top:6px;font-size:11px;opacity:.8;word-break:break-all;user-select:all;';
+    card.appendChild(etiqueta);
+  });
+}
+
 function escanear() {
   document.querySelectorAll('.wall-grid .wall-card').forEach((card) => {
     if (!card._vigilada) { card._vigilada = true; observador.observe(card); }
   });
   marcarAdultos();
   marcarMios();
+  mostrarIds();
 }
 let t = null;
 new MutationObserver(() => { clearTimeout(t); t = setTimeout(escanear, 150); })
