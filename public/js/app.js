@@ -803,7 +803,7 @@ for (const swatch of document.querySelectorAll('[data-theme-choice]')) {
   swatch.addEventListener('click', () => updateSettings({ palette: swatch.dataset.themeChoice }));
 }
 for (const opener of document.querySelectorAll('[data-open-settings]')) {
-  opener.addEventListener('click', () => { location.hash = 'ajustes'; });
+  opener.addEventListener('click', () => { location.href = '/ajustes'; });
 }
 // Ajustes como página propia (#ajustes): atrás cierra y vuelve a la galería.
 window.addEventListener('hashchange', () => {
