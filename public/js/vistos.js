@@ -28,7 +28,11 @@ async function cargarMapa() {
   try {
     const r = await fetch('/api/wallpapers', { headers: { 'X-Client-Id': clientId() } });
     const { items = [] } = await r.json();
-    mapa = new Map(items.map((w) => [w.url, w.id]));
+    mapa = new Map();
+    items.forEach((w) => {
+      if (w.url) mapa.set(w.url, w.id);
+      if (w.thumb) mapa.set(w.thumb, w.id);
+    });
   } catch { /* sin lista no se cuentan vistas */ }
 }
 
