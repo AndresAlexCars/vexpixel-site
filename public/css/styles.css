@@ -1871,3 +1871,23 @@ body.page-perfil { background: var(--bg, #0b0e1a); color: var(--text, #eef0ff); 
 
 /* Ajustes como página propia */
 body:has(#settings) { background: var(--bg, #0b0e1a); margin: 0; }
+
+/* ── Vista de escritorio (pantallas anchas o modo PC en el celular) ── */
+@media (min-width: 900px) {
+  main { max-width: 1400px !important; margin-left: auto !important; margin-right: auto !important; padding-left: 28px !important; padding-right: 28px !important; box-sizing: border-box; }
+  header { padding-left: 28px !important; padding-right: 28px !important; }
+  .wall-grid {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)) !important;
+    gap: 18px !important;
+  }
+  .wall-grid .wall-card--pc { grid-column: auto !important; }
+  .nav {
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%);
+    width: min(680px, calc(100vw - 48px));
+  }
+}
+@media (min-width: 1400px) {
+  .wall-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)) !important; }
+}
