@@ -2045,7 +2045,7 @@ document.getElementById('stats-download')?.addEventListener('click', async () =>
     const share = el('button', 'btn', 'Compartir');
     share.type = 'button';
     share.addEventListener('click', () => {
-      const link = `${location.origin}/#fondo=${item.id}`;
+      const link = `${location.origin}/fondo?id=${item.id}`;
       if (navigator.share) navigator.share({ title: item.title, url: link }).catch(() => {});
       else navigator.clipboard?.writeText(link).then(() => toast('Enlace copiado.')).catch(() => toast(link));
     });
@@ -2082,7 +2082,7 @@ document.getElementById('stats-download')?.addEventListener('click', async () =>
     const img = e.target.closest('img');
     if (!img) return;
     const item = wallAll.find((w) => w.url && img.getAttribute('src') === w.url);
-    if (item) window.open(`${location.origin}/#fondo=${item.id}`, '_blank', 'noopener');
+    if (item) location.href = `/fondo?id=${item.id}`;
   });
 
   const openFromHash = () => {
