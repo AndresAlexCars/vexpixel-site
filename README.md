@@ -3,8 +3,7 @@
 Plataforma de fondos de pantalla (estáticos y videos animados) para móvil y PC.
 
 - **Marca:** VexPixel · **Proyecto:** JORDVEX
-- **Sitio:** https://pixelwalls.jordvex.xyz (y https://jordvex.xyz)
-- **API:** https://api.jordvex.xyz (Cloudflare Tunnel desde Termux)
+- **Sitio:** https://pixelwalls.jordvex.xyz (Cloudflare Tunnel desde Termux)
 
 ## Arquitectura
 
