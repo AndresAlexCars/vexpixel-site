@@ -1,4 +1,6 @@
 // Página de un fondo (/fondo?id=...): imagen grande, descargar y compartir. Marca el fondo como visto.
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/+esm';
+const sb = createClient('https://mimwoqvbssiexkstvqbo.supabase.co', 'sb_publishable_JRWU4J2TrpVF5eahhVBxaA_8JB4633R', { auth: { persistSession: false } });
 const root = document.getElementById('fondo-root');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KIND = { pc: 'PC · Horizontal', movil: 'Móvil · Vertical' };
@@ -45,6 +47,17 @@ async function iniciar() {
           </div>
         </div>
       </section>`;
+
+    const { data: marcado } = await sb.from('adult_wallpapers').select('wallpaper_id').eq('wallpaper_id', item.id).maybeSingle();
+    if (marcado) {
+      const caja = root.querySelector('.fd-img');
+      caja.classList.add('is-adult');
+      const aviso = document.createElement('div');
+      aviso.className = 'adult-gate';
+      aviso.innerHTML = '<div><p>Esta imagen contiene 18+. ¿Quieres verlo?</p><button type="button">Ver</button></div>';
+      aviso.querySelector('button').addEventListener('click', () => { caja.classList.remove('is-adult'); aviso.remove(); });
+      caja.appendChild(aviso);
+    }
 
     document.getElementById('fd-share').addEventListener('click', async () => {
       const link = `${location.origin}/fondo?id=${item.id}`;

@@ -118,10 +118,38 @@ document.addEventListener('click', async (e) => {
 }, true);
 
 // ── Vigilancia de tarjetas nuevas ──
+let adultos = new Set();
+async function cargarAdultos() {
+  try {
+    const { data } = await sb.from('adult_wallpapers').select('wallpaper_id');
+    adultos = new Set((data || []).map((r) => r.wallpaper_id));
+  } catch {}
+}
+function marcarAdultos() {
+  document.querySelectorAll('.wall-grid .wall-card').forEach((card) => {
+    const src = card.querySelector('img')?.getAttribute('src');
+    const id = src && mapa.get(src);
+    if (!id || !adultos.has(id) || card._adulto) return;
+    card._adulto = true;
+    card.classList.add('is-adult');
+    const medio = card.querySelector('.wall-card__media') || card;
+    const aviso = document.createElement('div');
+    aviso.className = 'adult-gate';
+    aviso.innerHTML = '<div><p>Esta imagen contiene 18+. ¿Quieres verlo?</p><button type="button">Ver</button></div>';
+    aviso.querySelector('button').addEventListener('click', (e) => {
+      e.stopPropagation();
+      card.classList.remove('is-adult');
+      aviso.remove();
+    });
+    medio.appendChild(aviso);
+  });
+}
+
 function escanear() {
   document.querySelectorAll('.wall-grid .wall-card').forEach((card) => {
     if (!card._vigilada) { card._vigilada = true; observador.observe(card); }
   });
+  marcarAdultos();
   marcarMios();
 }
 let t = null;
@@ -133,6 +161,7 @@ sb.auth.onAuthStateChange(async (_e, s) => { sesion = s; await cargarMios(); });
   const { data } = await sb.auth.getSession();
   sesion = data.session;
   await cargarMapa();
+  await cargarAdultos();
   await cargarMios();
   escanear();
 })();
