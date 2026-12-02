@@ -41,8 +41,8 @@ async function iniciar() {
   }
   const h = { headers: { 'X-Client-Id': clientId() } };
   const [w, v, m] = await Promise.all([
-    fetch('/api/wallpapers', h).then((r) => r.json()).catch(() => ({ items: [] })),
-    fetch('/api/videos', h).then((r) => r.json()).catch(() => ({ items: [] })),
+    fetch('/api/wallpapers?adultos=1', h).then((r) => r.json()).catch(() => ({ items: [] })),
+    fetch('/api/videos?adultos=1', h).then((r) => r.json()).catch(() => ({ items: [] })),
     sb.from('adult_wallpapers').select('wallpaper_id'),
   ]);
   const marcados = new Set((m.data || []).map((r) => r.wallpaper_id));
