@@ -149,16 +149,13 @@ async function cargarAdultos() {
     adultos = new Set((data || []).map((r) => r.wallpaper_id));
   } catch {}
 }
-// Busca la tarjeta que contiene el elemento: la clase conocida, o el elemento hijo de una lista/cuadrícula
+// Solo tarjetas conocidas; nunca un contenedor que agrupe varias tarjetas
 function tarjetaDe(el) {
-  const conocida = el.closest('.wall-card, .thumb, .video-card, .vid-card, article, li');
-  if (conocida) return conocida;
-  let n = el;
-  for (let i = 0; i < 5 && n.parentElement && n.parentElement !== document.body; i++) {
-    if (n.parentElement.children.length >= 2 && n.parentElement.clientWidth > 0) return n;
-    n = n.parentElement;
-  }
-  return null;
+  const tarjeta = el.closest('.wall-card, .thumb, .video-card, .vid-card');
+  if (!tarjeta) return null;
+  const hijosTarjeta = tarjeta.querySelectorAll('.wall-card, .thumb, .video-card, .vid-card').length;
+  if (hijosTarjeta > 1) return null; // es un contenedor, no una tarjeta
+  return tarjeta;
 }
 
 function marcarAdultos() {
