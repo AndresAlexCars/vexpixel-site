@@ -1948,3 +1948,9 @@ body:has(#settings) { background: var(--bg, #0b0e1a); margin: 0; }
 .ad-card img { aspect-ratio: 3 / 4; object-fit: cover; }
 .is-adult .ad-media img, .is-adult .ad-media video { filter: blur(22px) saturate(.85); transform: scale(1.05); }
 .ad-media .adult-gate { position: absolute; inset: 0; }
+
+
+/* +18: oculto en la galería principal */
+.vx-adult-hidden { display: none !important; }
+.ad-confirm { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.ad-confirm .pv-btn { flex: 1; min-width: 140px; text-align: center; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
