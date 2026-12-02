@@ -149,14 +149,26 @@ async function cargarAdultos() {
     adultos = new Set((data || []).map((r) => r.wallpaper_id));
   } catch {}
 }
+// Busca la tarjeta que contiene el elemento: la clase conocida, o el elemento hijo de una lista/cuadrícula
+function tarjetaDe(el) {
+  const conocida = el.closest('.wall-card, .thumb, .video-card, .vid-card, article, li');
+  if (conocida) return conocida;
+  let n = el;
+  for (let i = 0; i < 5 && n.parentElement && n.parentElement !== document.body; i++) {
+    if (n.parentElement.children.length >= 2 && n.parentElement.clientWidth > 0) return n;
+    n = n.parentElement;
+  }
+  return null;
+}
+
 function marcarAdultos() {
   document.querySelectorAll('img, video, source').forEach((el) => {
-    if (el.closest('#adultos-no')) return;
+    if (el.closest('#frame, .stage, .create, #settings, #adultos-no')) return; // no tocar el reproductor de arriba
     const src = el.getAttribute('src');
     if (!src) return;
     const id = mapa.get(src) || videoMapa.get(src);
     if (!id || !adultos.has(id)) return;
-    const tarjeta = el.closest('.wall-card, .thumb, .video-card, .vid-card, article, li');
+    const tarjeta = tarjetaDe(el);
     if (tarjeta) tarjeta.classList.add('vx-adult-hidden');
   });
 }
