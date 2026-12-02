@@ -213,6 +213,7 @@ function marcarVideosDestacados() {
 }
 
 function escanear() {
+  ponerBotonAdultos();
   document.querySelectorAll('.wall-grid .wall-card').forEach((card) => {
     if (!card._vigilada) { card._vigilada = true; observador.observe(card); }
   });
