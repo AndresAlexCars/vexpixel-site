@@ -24,6 +24,21 @@ async function iniciar() {
       </div>`;
     return;
   }
+  if (sessionStorage.getItem('vx-18-ok') !== '1') {
+    document.querySelector('main').innerHTML = `
+      <div class="pp-card">
+        <p>¿Quieres ver contenido +18?</p>
+        <div class="ad-confirm">
+          <button type="button" class="pv-btn pv-btn-main" id="ad-si">Sí, mostrar</button>
+          <a class="pv-btn" href="/">No, volver</a>
+        </div>
+      </div>`;
+    document.getElementById('ad-si').addEventListener('click', () => {
+      sessionStorage.setItem('vx-18-ok', '1');
+      location.reload();
+    });
+    return;
+  }
   const h = { headers: { 'X-Client-Id': clientId() } };
   const [w, v, m] = await Promise.all([
     fetch('/api/wallpapers', h).then((r) => r.json()).catch(() => ({ items: [] })),

@@ -149,7 +149,7 @@ function marcarAdultos() {
   document.querySelectorAll('.wall-grid .wall-card').forEach((card) => {
     const src = card.querySelector('img, video, source')?.getAttribute('src');
     const id = src && (mapa.get(src) || videoMapa.get(src));
-    if (id && adultos.has(id)) card.style.display = 'none';
+    if (id && adultos.has(id)) card.classList.add('vx-adult-hidden');
   });
 }
 
