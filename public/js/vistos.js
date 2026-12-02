@@ -48,7 +48,11 @@ async function cargarMapa() {
     });
     const rv = await fetch('/api/videos', { headers: { 'X-Client-Id': clientId() } });
     const { items: vids = [] } = await rv.json();
-    videoMapa = new Map(vids.filter((x) => x.url).map((x) => [x.url, x.id]));
+    videoMapa = new Map();
+    vids.forEach((x) => {
+      if (x.url) videoMapa.set(x.url, x.id);
+      if (x.thumb) videoMapa.set(x.thumb, x.id);
+    });
   } catch { /* sin lista no se cuentan vistas */ }
 }
 
@@ -146,10 +150,14 @@ async function cargarAdultos() {
   } catch {}
 }
 function marcarAdultos() {
-  document.querySelectorAll('.wall-grid .wall-card').forEach((card) => {
-    const src = card.querySelector('img, video, source')?.getAttribute('src');
-    const id = src && (mapa.get(src) || videoMapa.get(src));
-    if (id && adultos.has(id)) card.classList.add('vx-adult-hidden');
+  document.querySelectorAll('img, video, source').forEach((el) => {
+    if (el.closest('#adultos-no')) return;
+    const src = el.getAttribute('src');
+    if (!src) return;
+    const id = mapa.get(src) || videoMapa.get(src);
+    if (!id || !adultos.has(id)) return;
+    const tarjeta = el.closest('.wall-card, .thumb, .video-card, .vid-card, article, li');
+    if (tarjeta) tarjeta.classList.add('vx-adult-hidden');
   });
 }
 
