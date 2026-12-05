@@ -1,12 +1,20 @@
-// Pone borrosas en la galería las miniaturas de lo marcado +18. No oculta nada: al abrir el fondo se ve normal en su página.
+// Galería: las miniaturas +18 se ven borrosas con el mismo aviso que dentro del fondo.
+// "Ver" abre la página del fondo (/fondo?id=...), donde se ve normal.
 const SB_URL = 'https://mimwoqvbssiexkstvqbo.supabase.co/rest/v1/adult_wallpapers?select=wallpaper_id';
 const SB_KEY = 'sb_publishable_JRWU4J2TrpVF5eahhVBxaA_8JB4633R';
 
 const estilo = document.createElement('style');
-estilo.textContent = '.vx-blur-18 { filter: blur(22px) saturate(.85) !important; }';
+estilo.textContent = `
+  .vx-blur-18 { filter: blur(22px) saturate(.85) !important; }
+  .vx-18-aviso { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; text-align: center;
+    padding: 14px; background: rgba(8, 10, 20, .30); pointer-events: none; }
+  .vx-18-aviso p { margin: 0 0 10px; color: #fff; font-weight: 600; font-size: 14px; text-shadow: 0 2px 8px rgba(0,0,0,.7); }
+  .vx-18-aviso button { pointer-events: auto; height: 38px; padding: 0 16px; border-radius: 12px; border: 0;
+    background: #5b6cf0; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+`;
 document.head.appendChild(estilo);
 
-let urls = new Set();
+let urlAId = new Map();
 
 async function cargar() {
   try {
@@ -19,18 +27,32 @@ async function cargar() {
     ]);
     [...(fotos.items || []), ...(videos.items || [])].forEach((i) => {
       if (!adultos.has(i.id)) return;
-      [i.url, i.thumb].filter(Boolean).forEach((u) => urls.add(u));
+      [i.url, i.thumb].filter(Boolean).forEach((u) => urlAId.set(u, i.id));
     });
     aplicar();
-  } catch { /* si falla, no se aplica el borroso */ }
+  } catch { /* si falla, no se aplica */ }
 }
 
 function aplicar() {
-  if (!urls.size) return;
+  if (!urlAId.size) return;
   document.querySelectorAll('img, video').forEach((el) => {
-    if (el.closest('#frame, .stage, #settings')) return; // el reproductor de arriba no cambia
+    if (el.closest('#frame, .stage, #settings, .vx-18-aviso')) return;
     const src = el.getAttribute('src');
-    if (src && urls.has(src)) el.classList.add('vx-blur-18');
+    const id = src && urlAId.get(src);
+    if (!id || el.classList.contains('vx-blur-18')) return;
+    el.classList.add('vx-blur-18');
+    const padre = el.parentElement;
+    if (!padre || padre.querySelector(':scope > .vx-18-aviso')) return;
+    if (getComputedStyle(padre).position === 'static') padre.style.position = 'relative';
+    const aviso = document.createElement('div');
+    aviso.className = 'vx-18-aviso';
+    aviso.innerHTML = '<div><p>Esta imagen contiene 18+. ¿Quieres verlo?</p><button type="button">Ver</button></div>';
+    aviso.querySelector('button').addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      location.href = `/fondo?id=${encodeURIComponent(id)}`;
+    });
+    padre.appendChild(aviso);
   });
 }
 
