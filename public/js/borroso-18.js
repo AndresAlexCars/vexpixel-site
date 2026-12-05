@@ -15,6 +15,7 @@ estilo.textContent = `
 document.head.appendChild(estilo);
 
 let urlAId = new Map();
+let idsVideo = new Set();
 
 async function cargar() {
   try {
@@ -25,6 +26,7 @@ async function cargar() {
       fetch('/api/wallpapers', cab).then((r) => r.json()).catch(() => ({ items: [] })),
       fetch('/api/videos', cab).then((r) => r.json()).catch(() => ({ items: [] })),
     ]);
+    (videos.items || []).forEach((v) => idsVideo.add(v.id));
     [...(fotos.items || []), ...(videos.items || [])].forEach((i) => {
       if (!adultos.has(i.id)) return;
       [i.url, i.thumb].filter(Boolean).forEach((u) => urlAId.set(u, i.id));
@@ -50,6 +52,12 @@ function aplicar() {
     aviso.querySelector('button').addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
+      if (idsVideo.has(id)) {
+        // Videos: se quita el borroso y se reproduce ahí mismo
+        el.classList.remove('vx-blur-18');
+        aviso.remove();
+        return;
+      }
       location.href = `/fondo?id=${encodeURIComponent(id)}`;
     });
     padre.appendChild(aviso);
