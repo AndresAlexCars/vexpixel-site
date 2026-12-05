@@ -16,6 +16,7 @@ document.head.appendChild(estilo);
 
 let urlAId = new Map();
 let idsVideo = new Set();
+const revelados = new WeakSet();
 
 async function cargar() {
   try {
@@ -41,7 +42,7 @@ function aplicar() {
     if (el.closest('#frame, .stage, #settings, .vx-18-aviso')) return;
     const src = el.getAttribute('src');
     const id = src && urlAId.get(src);
-    if (!id || el.classList.contains('vx-blur-18')) return;
+    if (!id || revelados.has(el) || el.classList.contains('vx-blur-18')) return;
     el.classList.add('vx-blur-18');
     const padre = el.parentElement;
     if (!padre || padre.querySelector(':scope > .vx-18-aviso')) return;
@@ -54,6 +55,7 @@ function aplicar() {
       e.stopPropagation();
       if (idsVideo.has(id)) {
         // Videos: se quita el borroso y se reproduce ahí mismo
+        revelados.add(el);
         el.classList.remove('vx-blur-18');
         aviso.remove();
         return;
