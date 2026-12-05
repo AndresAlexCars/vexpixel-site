@@ -25,17 +25,6 @@ let videoMapa = new Map(); // url de video -> id del video
 let sesion = null;
 let mios = new Map();   // id del fondo -> emoji que di
 
-function ponerBotonAdultos() {
-  const sbtn = document.getElementById('signin-btn');
-  if (!sbtn || document.getElementById('link-18')) return;
-  const a = document.createElement('a');
-  a.id = 'link-18';
-  a.href = '/adultos';
-  a.className = 'signin-btn';
-  a.textContent = '+18';
-  a.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;min-width:64px;height:36px;padding:0 12px;text-decoration:none;';
-  sbtn.before(a);
-}
 
 async function cargarMapa() {
   try {
@@ -213,12 +202,9 @@ function marcarVideosDestacados() {
 }
 
 function escanear() {
-  ponerBotonAdultos();
   document.querySelectorAll('.wall-grid .wall-card').forEach((card) => {
     if (!card._vigilada) { card._vigilada = true; observador.observe(card); }
   });
-  marcarAdultos();
-  marcarVideosDestacados();
   marcarMios();
   mostrarIds();
 }
@@ -230,9 +216,7 @@ sb.auth.onAuthStateChange(async (_e, s) => { sesion = s; await cargarMios(); });
 (async () => {
   const { data } = await sb.auth.getSession();
   sesion = data.session;
-  ponerBotonAdultos();
   await cargarMapa();
-  await cargarAdultos();
   await cargarMios();
   escanear();
 })();
