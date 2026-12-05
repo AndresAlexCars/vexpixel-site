@@ -28,7 +28,14 @@ async function iniciar() {
   try {
     const res = await fetch('/api/wallpapers', { headers: { 'X-Client-Id': clientId() } });
     const { items = [] } = await res.json();
-    const item = items.find((w) => w.id === id);
+    let item = items.find((w) => w.id === id);
+    let esVideo = false;
+    if (!item) {
+      const rv = await fetch('/api/videos', { headers: { 'X-Client-Id': clientId() } });
+      const { items: vids = [] } = await rv.json();
+      item = vids.find((v) => v.id === id);
+      esVideo = !!item;
+    }
     if (!item) { root.innerHTML = '<p class="pp-empty">Fondo no encontrado.</p>'; return; }
 
     document.title = `${item.title || 'Fondo'} · VexPixel`;
@@ -36,7 +43,7 @@ async function iniciar() {
     root.innerHTML = `
       <section class="fd">
         <div class="fd-img ${item.kind === 'pc' ? 'fd-pc' : 'fd-movil'}">
-          <img src="${esc(item.url)}" alt="${esc(item.title)}">
+          ${esVideo ? `<video controls preload="metadata" src="${esc(item.url)}"></video>` : `<img src="${esc(item.url)}" alt="${esc(item.title)}">`}
         </div>
         <div class="fd-info">
           <h1>${esc(item.title)}</h1>
@@ -57,6 +64,23 @@ async function iniciar() {
       aviso.innerHTML = '<div><p>Esta imagen contiene 18+. ¿Quieres verlo?</p><button type="button">Ver</button></div>';
       aviso.querySelector('button').addEventListener('click', () => { caja.classList.remove('is-adult'); aviso.remove(); });
       caja.appendChild(aviso);
+    }
+
+    // Más fondos al azar (sin el actual y sin +18)
+    const { data: filasAdultos } = await sb.from('adult_wallpapers').select('wallpaper_id');
+    const adultosSet = new Set((filasAdultos || []).map((f) => f.wallpaper_id));
+    const candidatos = items.filter((w) => w.id !== item.id && !adultosSet.has(w.id));
+    for (let i = candidatos.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [candidatos[i], candidatos[j]] = [candidatos[j], candidatos[i]];
+    }
+    const mas = candidatos.slice(0, 6);
+    if (mas.length) {
+      root.insertAdjacentHTML('beforeend', `
+        <h3 class="pv-h">Más fondos</h3>
+        <div class="ad-grid">
+          ${mas.map((w) => `<a class="ad-card" href="/fondo?id=${esc(w.id)}"><img alt="" src="${esc(w.url)}"><span>${esc(w.title)}</span></a>`).join('')}
+        </div>`);
     }
 
     document.getElementById('fd-share').addEventListener('click', async () => {
