@@ -11,6 +11,16 @@ import apiRouter from './routes/api.js';
 import { readWallpaperFile } from './services/wallpapers.js';
 import { readVideoFile, videoPath } from './services/videos.js';
 
+// Red de seguridad: un error de un solo stream (por ejemplo una descarga de
+// Instagram que se corta por tiempo) no debe tumbar el servidor entero.
+// Antes, Node terminaba el proceso; ahora queda registrado y el sitio sigue arriba.
+process.on('uncaughtException', (err) => {
+  console.error('[uncaught]', err?.message || err);
+});
+process.on('unhandledRejection', (err) => {
+  console.error('[rejection]', err?.message || err);
+});
+
 const app = express();
 app.set('trust proxy', config.trustProxy);
 app.disable('x-powered-by');
@@ -112,7 +122,9 @@ app.get('/videos/:file', async (req, res) => {
       res.set('Content-Range', `bytes ${start}-${end}/${size}`);
     }
     res.set('Content-Length', String(end - start + 1));
-    return createReadStream(local, { start, end }).pipe(res);
+    const localStream = createReadStream(local, { start, end });
+    localStream.on('error', () => res.destroy());
+    return localStream.pipe(res);
   }
 
   if (!r2Enabled()) return res.status(404).end();
@@ -125,7 +137,10 @@ app.get('/videos/:file', async (req, res) => {
       if (v) res.set(h, v);
     }
     res.status(up.status);
-    Readable.fromWeb(up.body).pipe(res);
+    const cuerpo = Readable.fromWeb(up.body);
+    cuerpo.on('error', () => res.destroy());
+    res.on('close', () => cuerpo.destroy());
+    cuerpo.pipe(res);
   } catch (err) {
     console.error('[video-r2]', err.message);
     if (!res.headersSent) res.status(502).end();
