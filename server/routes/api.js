@@ -34,6 +34,31 @@ const instagramMediaHostAllowed = (value) => {
   } catch { return false; }
 };
 
+// Caché corta por publicación: evita preguntarle dos veces lo mismo a Instagram,
+// que es lo que provoca los 429 (y por eso a veces sí y a veces no).
+// 5 minutos porque las URLs del CDN son firmadas y caducan.
+const cacheInstagram = new Map();
+const CACHE_MS = 5 * 60 * 1000;
+const CACHE_MAX = 120;
+
+function leerCache(codigo) {
+  const guardado = cacheInstagram.get(codigo);
+  if (!guardado) return null;
+  if (Date.now() - guardado.at > CACHE_MS) {
+    cacheInstagram.delete(codigo);
+    return null;
+  }
+  return guardado.url;
+}
+
+function guardarCache(codigo, url) {
+  if (cacheInstagram.size >= CACHE_MAX) {
+    const primero = cacheInstagram.keys().next().value;
+    cacheInstagram.delete(primero);
+  }
+  cacheInstagram.set(codigo, { url, at: Date.now() });
+}
+
 apiRouter.post('/instagram', instagramLimiter, async (req, res) => {
   let post;
   try {
@@ -45,20 +70,41 @@ apiRouter.post('/instagram', instagramLimiter, async (req, res) => {
   } catch { /* enlace no válido */ }
   if (!post) return res.status(400).json({ error: 'Enlace no válido. Usa un Reel o una publicación pública de Instagram.' });
 
+  const cacheado = leerCache(post.shortcode);
+  if (cacheado) return res.json({ ok: true, videoUrl: `/api/instagram/download?url=${encodeURIComponent(cacheado)}` });
+
   try {
-    const embedUrl = `https://www.instagram.com/${post.type}/${post.shortcode}/embed/captioned/`;
-    const upstream = await fetch(embedUrl, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; JORDVEX/1.0; +https://jordvex.xyz)',
-        'Accept': 'text/html,application/xhtml+xml',
-        'Accept-Language': 'es-ES,es;q=0.9,en;q=0.8',
-        'Referer': 'https://www.instagram.com/',
-      },
-      signal: AbortSignal.timeout(15000),
-      redirect: 'follow',
-    });
-    if (!upstream.ok) return res.status(502).json({ error: 'Instagram no permitió consultar esta publicación. Comprueba que sea pública e inténtalo más tarde.' });
-    const html = await upstream.text();
+    // Se prueban varias formas de la misma publicación: Instagram devuelve el
+    // video en unas y en otras no, según el tipo de post y la sesión del visitante.
+    const formas = [
+      `https://www.instagram.com/${post.type}/${post.shortcode}/embed/captioned/`,
+      `https://www.instagram.com/${post.type}/${post.shortcode}/embed/`,
+      `https://www.instagram.com/p/${post.shortcode}/embed/captioned/`,
+    ];
+    let html = '';
+    let ultimoEstado = 0;
+    for (const forma of formas) {
+      const upstream = await fetch(forma, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; JORDVEX/1.0; +https://jordvex.xyz)',
+          'Accept': 'text/html,application/xhtml+xml',
+          'Accept-Language': 'es-ES,es;q=0.9,en;q=0.8',
+          'Referer': 'https://www.instagram.com/',
+        },
+        signal: AbortSignal.timeout(12000),
+        redirect: 'follow',
+      });
+      ultimoEstado = upstream.status;
+      if (!upstream.ok) continue;
+      html = await upstream.text();
+      if (html.includes('video_url') || html.includes('og:video') || html.includes('playable_url')) break;
+    }
+    if (!html) {
+      if (ultimoEstado === 429) {
+        return res.status(429).json({ error: 'Instagram está limitando las consultas desde el servidor. Espera un minuto y vuelve a intentar.' });
+      }
+      return res.status(502).json({ error: `Instagram no respondió a esta publicación (${ultimoEstado}). Comprueba que sea pública e inténtalo más tarde.` });
+    }
     const candidates = [];
     // El JSON del embed llega doble-escapado: \"video_url\":\"https:\\\/\\\/...
     // Por eso se aceptan barras invertidas antes de las comillas y se limpian del valor
@@ -74,7 +120,10 @@ apiRouter.post('/instagram', instagramLimiter, async (req, res) => {
     for (const m of html.matchAll(/<meta\b[^>]*content=["']([^"']+)["'][^>]*(?:property|name)=["']og:video(?::secure_url)?["'][^>]*>/gi)) añadir(m[1]);
     for (const m of html.matchAll(/playable_url(?:_quality_hd)?\\*"\s*:\s*\\*"([^"]+)"/g)) añadir(m[1]);
     const mediaUrl = candidates[0] || null;
-    if (!mediaUrl) return res.status(404).json({ error: 'Instagram no entregó el video público. Puede requerir inicio de sesión o no estar disponible para extracción.' });
+    if (!mediaUrl) {
+      return res.status(404).json({ error: 'Ese enlace no tiene video descargable. Puede ser una publicación de solo fotos, privada o con restricción de edad.' });
+    }
+    guardarCache(post.shortcode, mediaUrl);
     return res.json({ ok: true, videoUrl: `/api/instagram/download?url=${encodeURIComponent(mediaUrl)}` });
   } catch {
     return res.status(502).json({ error: 'No se pudo consultar Instagram. Inténtalo de nuevo más tarde.' });
