@@ -60,16 +60,20 @@ apiRouter.post('/instagram', instagramLimiter, async (req, res) => {
     if (!upstream.ok) return res.status(502).json({ error: 'Instagram no permitió consultar esta publicación. Comprueba que sea pública e inténtalo más tarde.' });
     const html = await upstream.text();
     const candidates = [];
-    for (const m of html.matchAll(/<meta\b[^>]*(?:property|name)=["']og:video(?::secure_url)?["'][^>]*content=["']([^"']+)["'][^>]*>/gi)) candidates.push(m[1]);
-    for (const m of html.matchAll(/<meta\b[^>]*content=["']([^"']+)["'][^>]*(?:property|name)=["']og:video(?::secure_url)?["'][^>]*>/gi)) candidates.push(m[1]);
-    for (const m of html.matchAll(/"video_url"\s*:\s*"((?:\\.|[^"\\])+)"/g)) {
-      try { candidates.push(JSON.parse(`"${m[1]}"`)); } catch { /* metadata incompleta */ }
-    }
-    let mediaUrl = null;
-    for (const candidate of candidates) {
-      const decoded = candidate.replace(/&amp;/g, '&').replace(/\\u0026/g, '&').replace(/\\\//g, '/');
-      if (instagramMediaHostAllowed(decoded)) { mediaUrl = decoded; break; }
-    }
+    // El JSON del embed llega doble-escapado: \"video_url\":\"https:\\\/\\\/...
+    // Por eso se aceptan barras invertidas antes de las comillas y se limpian del valor
+    // (una URL válida nunca contiene barras invertidas).
+    const añadir = (valor) => {
+      if (!valor) return;
+      const limpio = valor.replace(/\\+/g, '').replace(/&amp;/g, '&');
+      if (instagramMediaHostAllowed(limpio)) candidates.push(limpio);
+    };
+    const directo = html.match(/video_url\\*"\s*:\s*\\*"([^"]+)"/);
+    if (directo) añadir(directo[1]);
+    for (const m of html.matchAll(/<meta\b[^>]*(?:property|name)=["']og:video(?::secure_url)?["'][^>]*content=["']([^"']+)["'][^>]*>/gi)) añadir(m[1]);
+    for (const m of html.matchAll(/<meta\b[^>]*content=["']([^"']+)["'][^>]*(?:property|name)=["']og:video(?::secure_url)?["'][^>]*>/gi)) añadir(m[1]);
+    for (const m of html.matchAll(/playable_url(?:_quality_hd)?\\*"\s*:\s*\\*"([^"]+)"/g)) añadir(m[1]);
+    const mediaUrl = candidates[0] || null;
     if (!mediaUrl) return res.status(404).json({ error: 'Instagram no entregó el video público. Puede requerir inicio de sesión o no estar disponible para extracción.' });
     return res.json({ ok: true, videoUrl: `/api/instagram/download?url=${encodeURIComponent(mediaUrl)}` });
   } catch {
