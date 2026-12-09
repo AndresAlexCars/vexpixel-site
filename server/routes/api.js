@@ -89,7 +89,7 @@ apiRouter.get('/instagram/download', instagramLimiter, async (req, res) => {
   try {
     let upstream;
     for (let attempt = 0; attempt < 4; attempt += 1) {
-      upstream = await fetch(target, { headers, redirect: 'manual', signal: AbortSignal.timeout(60000) });
+      upstream = await fetch(target, { headers, redirect: 'manual', signal: AbortSignal.timeout(600000) });
       if (![301, 302, 303, 307, 308].includes(upstream.status)) break;
       const location = upstream.headers.get('location');
       if (!location) return res.status(502).json({ error: 'Instagram devolvió una redirección incompleta.' });
@@ -102,7 +102,17 @@ apiRouter.get('/instagram/download', instagramLimiter, async (req, res) => {
     res.status(upstream.status);
     res.set({ 'Content-Type': contentType, 'Content-Disposition': `${req.query.download === '1' ? 'attachment' : 'inline'}; filename="jordvex-instagram.mp4"`, 'Cache-Control': 'private, no-store', 'Accept-Ranges': 'bytes', 'X-Content-Type-Options': 'nosniff' });
     for (const name of ['content-length', 'content-range']) if (upstream.headers.get(name)) res.set(name, upstream.headers.get(name));
-    Readable.fromWeb(upstream.body).pipe(res);
+    // El cuerpo llega en streaming: si el tiempo de espera o la red cortan a mitad,
+    // el stream emite 'error'. Sin este manejador Node tumba el proceso entero.
+    const cuerpo = Readable.fromWeb(upstream.body);
+    cuerpo.on('error', () => {
+      if (!res.headersSent) res.status(502).json({ error: 'Error transmitiendo el video. Inténtalo de nuevo.' });
+      else res.destroy();
+    });
+    res.on('close', () => cuerpo.destroy());
+    // Si el cliente corta la conexión, el propio res emite 'error': también se atiende.
+    res.on('error', () => cuerpo.destroy());
+    cuerpo.pipe(res);
   } catch {
     if (!res.headersSent) res.status(502).json({ error: 'Error transmitiendo el video. Inténtalo de nuevo.' });
     else res.destroy();
