@@ -59,6 +59,57 @@ function guardarCache(codigo, url) {
   cacheInstagram.set(codigo, { url, at: Date.now() });
 }
 
+// ── TikTok ──
+const tiktokHostAllowed = (value) => /^https:\/\/[a-z0-9.-]*(tiktok|tiktokcdn)[a-z0-9.-]*\//i.test(value);
+
+apiRouter.post('/tiktok', instagramLimiter, async (req, res) => {
+  let url;
+  try { url = new URL(String(req.body?.url || '').trim()); } catch { /* enlace no válido */ }
+  if (!url || url.protocol !== 'https:' || !/(^|\.)tiktok\.com$/i.test(url.hostname)) {
+    return res.status(400).json({ error: 'Enlace no válido de TikTok.' });
+  }
+  try {
+    const r = await fetch(url.toString(), {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36',
+        'Accept-Language': 'es-ES,es;q=0.9,en;q=0.8',
+      },
+      redirect: 'follow',
+      signal: AbortSignal.timeout(12000),
+    });
+    const html = await r.text();
+    const m = html.match(/"playAddr":"([^"]+)"/) || html.match(/"downloadAddr":"([^"]+)"/);
+    if (!m) return res.status(404).json({ error: 'No se encontró el video de TikTok. Puede ser privado o no estar disponible.' });
+    const video = m[1].replace(/\\u002F/g, '/').replace(/\\\//g, '/').replace(/&amp;/g, '&');
+    if (!tiktokHostAllowed(video)) return res.status(404).json({ error: 'No se encontró un video descargable en ese enlace de TikTok.' });
+    return res.json({ ok: true, videoUrl: `/api/tiktok/download?url=${encodeURIComponent(video)}` });
+  } catch {
+    return res.status(502).json({ error: 'No se pudo consultar TikTok. Inténtalo más tarde.' });
+  }
+});
+
+apiRouter.get('/tiktok/download', instagramLimiter, async (req, res) => {
+  const target = String(req.query.url || '');
+  if (!tiktokHostAllowed(target)) return res.status(400).json({ error: 'Dirección de video no válida.' });
+  try {
+    const up = await fetch(target, {
+      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36', 'Referer': 'https://www.tiktok.com/' },
+      signal: AbortSignal.timeout(30000),
+    });
+    if (!up.ok) return res.status(502).json({ error: 'TikTok no entregó el video.' });
+    const buf = Buffer.from(await up.arrayBuffer());
+    res.set({
+      'Content-Type': up.headers.get('content-type') || 'video/mp4',
+      'Content-Disposition': `${req.query.download === '1' ? 'attachment' : 'inline'}; filename="tiktok.mp4"`,
+      'Cache-Control': 'private, no-store',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    return res.send(buf);
+  } catch {
+    return res.status(502).json({ error: 'No se pudo descargar el video de TikTok.' });
+  }
+});
+
 apiRouter.post('/instagram', instagramLimiter, async (req, res) => {
   let post;
   try {
