@@ -14,7 +14,7 @@ import { generate } from '../services/generator.js';
 import { checkPrompt } from '../services/moderation.js';
 import { clearItems, deleteItem, listItems } from '../services/store.js';
 import { presignUrl, putStream, r2Enabled } from '../services/r2.js';
-import { addWallpaper, detectImage, listWallpapers, reactWallpaper, recordView, removeWallpaper, statsCsv } from '../services/wallpapers.js';
+import { addWallpaper, detectImage, listWallpapers, reactWallpaper, recordView, removeWallpaper, statsCsv, updateWallpaperMeta } from '../services/wallpapers.js';
 import { addVideo, addYoutube, detectVideo, extractYoutubeId, listVideos, registerVideo, removeVideo, setVideoMetaIfMissing, addVideoView, extractStreamableId } from '../services/videos.js';
 
 // Instagram es una función pública del sitio: no debe depender del ID del
@@ -391,6 +391,21 @@ apiRouter.post('/wallpapers/:id/react', async (req, res) => {
   }
 });
 
+// Editar datos de un fondo ya subido (solo administrador)
+apiRouter.post('/wallpapers/:id/meta', express.json({ limit: '10kb' }), async (req, res) => {
+  const ok = checkAdmin(req);
+  if (ok === 'off') return res.status(503).json({ error: 'El panel no está configurado (falta ADMIN_CODE).' });
+  if (!ok) return res.status(401).json({ error: 'Código de administrador incorrecto.' });
+  const { title, description, category } = req.body || {};
+  const item = await updateWallpaperMeta(req.params.id, {
+    title: String(title ?? '').trim() || 'Fondo',
+    description: String(description ?? '').trim(),
+    category: String(category ?? '').trim(),
+  });
+  if (!item) return res.status(404).json({ error: 'No se encontró ese fondo.' });
+  res.json({ ok: true });
+});
+
 apiRouter.post('/wallpapers', express.raw({ type: ['image/png', 'image/jpeg', 'image/webp'], limit: '25mb' }), async (req, res) => {
   const ok = checkAdmin(req);
   if (ok === 'off') return res.status(503).json({ error: 'El panel de fondos no está configurado (falta ADMIN_CODE).' });
@@ -401,10 +416,12 @@ apiRouter.post('/wallpapers', express.raw({ type: ['image/png', 'image/jpeg', 'i
   let title = '';
   try { title = decodeURIComponent(req.get('x-title') || '').trim(); } catch { title = ''; }
   if (!title) title = kind === 'pc' ? 'Fondo para PC' : 'Fondo para móvil';
+  let description = '';
+  try { description = decodeURIComponent(req.get('x-description') || '').trim(); } catch { description = ''; }
   try {
     let category = '';
     try { category = decodeURIComponent(req.get('x-category') || '').trim(); } catch { category = ''; }
-    const item = await addWallpaper({ buffer: req.body, title, kind, category });
+    const item = await addWallpaper({ buffer: req.body, title, kind, category, description });
     res.status(201).json({ ok: true, id: item.id });
   } catch (err) {
     console.error('[wallpapers]', err);
