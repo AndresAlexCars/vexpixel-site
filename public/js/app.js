@@ -1919,7 +1919,7 @@ document.getElementById('stats-download')?.addEventListener('click', async () =>
       <input type="url" id="ig-url" placeholder="https://instagram.com..." autocomplete="off">
       <button type="button" class="btn btn--sm" id="ig-paste">Pegar</button>
     </div>
-    <button type="button" class="btn btn--primary" id="ig-fetch">Buscar video</button>
+    <button type="button" class="btn btn--primary" id="ig-fetch">Buscar</button>
     <div class="ig-dialog__result" id="ig-result" hidden></div>
   `;
   document.body.append(dialog);
@@ -1949,7 +1949,7 @@ document.getElementById('stats-download')?.addEventListener('click', async () =>
     const link = urlInput.value.trim();
     if (!link.includes('instagram.com')) return toast('Pega un enlace válido de Instagram.');
     fetchBtn.disabled = true;
-    fetchBtn.textContent = 'Buscando video...';
+    fetchBtn.textContent = 'Buscando...';
     resultBox.hidden = true;
 
     try {
@@ -1962,7 +1962,7 @@ document.getElementById('stats-download')?.addEventListener('click', async () =>
       const data = await res.json();
       if (res.ok && Array.isArray(data.images) && data.images.length) {
         resultBox.innerHTML = '<div class="ig-fotos">' + data.images.map((u) =>
-          `<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="Foto de Instagram" loading="lazy"></a>`).join('') + '</div>';
+          `<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="Foto de Instagram" loading="lazy" onerror="this.closest('a').remove()"></a>`).join('') + '</div>';
         resultBox.hidden = false;
         return;
       }
@@ -1989,7 +1989,7 @@ document.getElementById('stats-download')?.addEventListener('click', async () =>
       toast(err.message);
     } finally {
       fetchBtn.disabled = false;
-      fetchBtn.textContent = 'Buscar video';
+      fetchBtn.textContent = 'Buscar';
     }
   });
 })();
