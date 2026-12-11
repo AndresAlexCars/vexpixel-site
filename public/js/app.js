@@ -1120,6 +1120,7 @@ async function publishWallpapers(files, titles, code, category = '') {
   for (let i = 0; i < files.length; i++) {
     toast(`Subiendo ${i + 1} de ${files.length}…`);
     try {
+      window.__wallDesc = document.getElementById('wall-desc')?.value.trim() || '';
       await api.uploadWallpaper(files[i], wall.kind.value, titles[i] || files[i].name.replace(/\.[^.]+$/, ''), code, category);
       ok += 1;
     } catch (err) {

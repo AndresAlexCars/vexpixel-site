@@ -141,7 +141,7 @@ export const api = {
     raw('/api/wallpapers', {
       method: 'POST',
       body: blob,
-      headers: { 'Content-Type': blob.type, 'X-Kind': kind, 'X-Title': encodeURIComponent(title), 'X-Category': encodeURIComponent(category), 'X-Admin-Code': adminCode },
+      headers: { 'Content-Type': blob.type, 'X-Kind': kind, 'X-Title': encodeURIComponent(title), 'X-Category': encodeURIComponent(category), 'X-Description': encodeURIComponent(window.__wallDesc || ''), 'X-Admin-Code': adminCode },
     }),
   config: () => request('/api/config'),
   chat: (messages, provider) => request('/api/chat', { method: 'POST', body: { messages, provider } }),

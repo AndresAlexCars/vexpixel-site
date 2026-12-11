@@ -14,14 +14,28 @@ async function iniciar() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session || session.user.email !== ADMIN_EMAIL) return;
 
+  const campo = document.querySelector('input[placeholder="Título del fondo"]');
+  if (campo && !document.getElementById('wall-desc')) {
+    const d = document.createElement('input');
+    d.id = 'wall-desc';
+    d.placeholder = 'Descripción (opcional)';
+    d.maxLength = 300;
+    d.className = campo.className;
+    d.style.cssText = campo.style.cssText;
+    campo.after(d);
+  }
+
   const cab = { headers: { 'X-Client-Id': localStorage.getItem('sakuga.clientId') || 'web' } };
   const [fotos, videos] = await Promise.all([
     fetch('/api/wallpapers', cab).then((r) => r.json()).catch(() => ({ items: [] })),
     fetch('/api/videos', cab).then((r) => r.json()).catch(() => ({ items: [] })),
   ]);
   const urlAId = new Map();
+  const datos = new Map();
+  const idsFotos = new Set((fotos.items || []).map((i) => i.id));
   [...(fotos.items || []), ...(videos.items || [])].forEach((i) => {
     [i.url, i.thumb].filter(Boolean).forEach((u) => urlAId.set(u, i.id));
+    datos.set(i.id, i);
   });
 
   let adultos = new Set();
@@ -55,6 +69,33 @@ async function iniciar() {
         card.appendChild(btn);
       }
       btn.textContent = adultos.has(id) ? 'Quitar +18' : 'Marcar +18';
+      if (idsFotos.has(id) && !card.querySelector(':scope > .vx-editar')) {
+        const ed = document.createElement('button');
+        ed.type = 'button';
+        ed.className = 'vx-editar';
+        ed.textContent = 'Editar';
+        ed.style.cssText = 'display:block;width:calc(100% - 24px);margin:0 12px 8px;height:36px;border-radius:10px;border:1px solid #3a4170;background:transparent;color:#cfd3f5;font:inherit;font-size:13px;cursor:pointer;';
+        ed.addEventListener('click', async (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const actual = datos.get(id) || {};
+          const titulo = prompt('Título del fondo', actual.title || '');
+          if (titulo === null) return;
+          const descripcion = prompt('Descripción', actual.description || '');
+          if (descripcion === null) return;
+          const codigo = prompt('Código de administrador');
+          if (!codigo) return;
+          const r = await fetch(`/api/wallpapers/${encodeURIComponent(id)}/meta`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Admin-Code': codigo },
+            body: JSON.stringify({ title: titulo, description: descripcion, category: actual.category || '' }),
+          });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) { alert(d.error || 'No se pudo guardar.'); return; }
+          alert('Guardado. Recarga la página para verlo.');
+        });
+        card.appendChild(ed);
+      }
     });
   }
 

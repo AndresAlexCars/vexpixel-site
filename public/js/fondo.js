@@ -48,6 +48,7 @@ async function iniciar() {
         <div class="fd-info">
           <h1>${esc(item.title)}</h1>
           <p class="fd-kind">${esc(KIND[item.kind] || '')}</p>
+          ${item.description ? `<p class="fd-desc">${esc(item.description)}</p>` : ''}
           <div class="fd-actions">
             <a class="pv-btn pv-btn-main" href="${esc(item.url)}" download="${esc(item.downloadName || '')}">Descargar original</a>
             <button type="button" class="pv-btn" id="fd-share">Compartir</button>
