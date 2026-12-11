@@ -14,17 +14,6 @@ async function iniciar() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session || session.user.email !== ADMIN_EMAIL) return;
 
-  const campo = document.querySelector('input[placeholder="Título del fondo"]');
-  if (campo && !document.getElementById('wall-desc')) {
-    const d = document.createElement('input');
-    d.id = 'wall-desc';
-    d.placeholder = 'Descripción (opcional)';
-    d.maxLength = 300;
-    d.className = campo.className;
-    d.style.cssText = campo.style.cssText;
-    campo.after(d);
-  }
-
   const cab = { headers: { 'X-Client-Id': localStorage.getItem('sakuga.clientId') || 'web' } };
   const [fotos, videos] = await Promise.all([
     fetch('/api/wallpapers', cab).then((r) => r.json()).catch(() => ({ items: [] })),
@@ -44,7 +33,20 @@ async function iniciar() {
     adultos = new Set((data || []).map((r) => r.wallpaper_id));
   }
 
+  function ponerCampoDescripcion() {
+    const campo = document.querySelector('input[placeholder="Título del fondo"]');
+    if (!campo || document.getElementById('wall-desc')) return;
+    const d = document.createElement('input');
+    d.id = 'wall-desc';
+    d.placeholder = 'Descripción (opcional)';
+    d.maxLength = 300;
+    d.className = campo.className;
+    d.style.cssText = campo.style.cssText;
+    campo.after(d);
+  }
+
   async function pintar() {
+    ponerCampoDescripcion();
     document.querySelectorAll('.wall-card, .video-card, .vid-card').forEach((card) => {
       const src = card.querySelector('img, video, source')?.getAttribute('src');
       const id = src && urlAId.get(src);
