@@ -1960,6 +1960,12 @@ document.getElementById('stats-download')?.addEventListener('click', async () =>
         body: JSON.stringify({ url: link })
       });
       const data = await res.json();
+      if (res.ok && Array.isArray(data.images) && data.images.length) {
+        resultBox.innerHTML = '<div class="ig-fotos">' + data.images.map((u) =>
+          `<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="Foto de Instagram" loading="lazy"></a>`).join('') + '</div>';
+        resultBox.hidden = false;
+        return;
+      }
       if (!res.ok || !data.videoUrl) throw new Error(data.error || 'No se pudo obtener el video.');
 
       // La API vive en api.jordvex.xyz; normaliza también URLs relativas.
