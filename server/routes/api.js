@@ -121,6 +121,16 @@ apiRouter.post('/instagram', instagramLimiter, async (req, res) => {
     for (const m of html.matchAll(/playable_url(?:_quality_hd)?\\*"\s*:\s*\\*"([^"]+)"/g)) añadir(m[1]);
     const mediaUrl = candidates[0] || null;
     if (!mediaUrl) {
+      // Publicación con fotos (o carrusel): se devuelven las imágenes
+      const imagenes = [];
+      const añadirImg = (v) => {
+        if (!v) return;
+        const l = v.replace(/\\+/g, '').replace(/&amp;/g, '&');
+        if (instagramMediaHostAllowed(l) && !imagenes.includes(l)) imagenes.push(l);
+      };
+      for (const m of html.matchAll(/<meta\b[^>]*(?:property|name)=["']og:image["'][^>]*content=["']([^"']+)["']/gi)) añadirImg(m[1]);
+      for (const m of html.matchAll(/display_url\\*"\s*:\s*\\*"([^"]+)"/g)) añadirImg(m[1]);
+      if (imagenes.length) return res.json({ ok: true, images: imagenes.slice(0, 20) });
       return res.status(404).json({ error: 'Ese enlace no tiene video descargable. Puede ser una publicación de solo fotos, privada o con restricción de edad.' });
     }
     guardarCache(post.shortcode, mediaUrl);
