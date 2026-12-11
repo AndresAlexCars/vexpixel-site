@@ -1914,7 +1914,7 @@ document.getElementById('stats-download')?.addEventListener('click', async () =>
       <h3>Descargar de Instagram</h3>
       <button type="button" class="btn btn--text" id="ig-close">✕</button>
     </div>
-    <p class="muted" style="margin-bottom: 12px;">Pega el enlace de un Reel o video público de Instagram.</p>
+    <p class="muted" style="margin-bottom: 12px;">Pega el enlace de un Reel, video o foto pública de Instagram, o de un video de TikTok.</p>
     <div class="ig-dialog__input-row">
       <input type="url" id="ig-url" placeholder="https://instagram.com..." autocomplete="off">
       <button type="button" class="btn btn--sm" id="ig-paste">Pegar</button>
@@ -1947,14 +1947,15 @@ document.getElementById('stats-download')?.addEventListener('click', async () =>
 
   fetchBtn.addEventListener('click', async () => {
     const link = urlInput.value.trim();
-    if (!link.includes('instagram.com')) return toast('Pega un enlace válido de Instagram.');
+    const esTikTok = link.includes('tiktok.com');
+    if (!esTikTok && !link.includes('instagram.com')) return toast('Pega un enlace válido de Instagram o TikTok.');
     fetchBtn.disabled = true;
     fetchBtn.textContent = 'Buscando...';
     resultBox.hidden = true;
 
     try {
       const IG_API_BASE = ''; // mismo dominio: el proxy de _redirects envía /api/* al túnel
-      const res = await fetch(`${IG_API_BASE}/api/instagram`, {
+      const res = await fetch(`${IG_API_BASE}${esTikTok ? '/api/tiktok' : '/api/instagram'}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url: link })
