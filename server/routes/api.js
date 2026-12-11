@@ -130,6 +130,11 @@ apiRouter.post('/instagram', instagramLimiter, async (req, res) => {
       };
       for (const m of html.matchAll(/<meta\b[^>]*(?:property|name)=["']og:image["'][^>]*content=["']([^"']+)["']/gi)) añadirImg(m[1]);
       for (const m of html.matchAll(/display_url\\*"\s*:\s*\\*"([^"]+)"/g)) añadirImg(m[1]);
+      // Imagen principal del embed (la forma más común en publicaciones con fotos)
+      for (const m of html.matchAll(/<img[^>]*class=["'][^"']*EmbeddedMediaImage[^"']*["'][^>]*src=["']([^"']+)["']/gi)) añadirImg(m[1].replace(/&amp;/g, '&'));
+      for (const m of html.matchAll(/<img[^>]*src=["']([^"']+)["'][^>]*class=["'][^"']*EmbeddedMediaImage/gi)) añadirImg(m[1].replace(/&amp;/g, '&'));
+      // Cualquier JPG de los servidores de Instagram que aparezca en el HTML
+      for (const m of html.matchAll(/https?:\\?\/\\?\/[a-z0-9.\-]*(?:fbcdn\.net|cdninstagram\.com)\\?\/[^"'\s<>]+?\.jpg[^"'\s<>]*/gi)) añadirImg(m[0].replace(/\\/g, ''));
       if (imagenes.length) return res.json({ ok: true, images: imagenes.slice(0, 20) });
       return res.status(404).json({ error: 'Ese enlace no tiene video descargable. Puede ser una publicación de solo fotos, privada o con restricción de edad.' });
     }
