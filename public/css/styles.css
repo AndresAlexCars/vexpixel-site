@@ -1954,3 +1954,7 @@ body:has(#settings) { background: var(--bg, #0b0e1a); margin: 0; }
 .vx-adult-hidden { display: none !important; }
 .ad-confirm { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
 .ad-confirm .pv-btn { flex: 1; min-width: 140px; text-align: center; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+
+/* Instagram: fotos de la publicación */
+.ig-fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 10px; }
+.ig-fotos img { width: 100%; border-radius: 10px; display: block; }
