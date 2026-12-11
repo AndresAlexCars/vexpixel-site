@@ -93,7 +93,18 @@ apiRouter.get('/tiktok/download', instagramLimiter, async (req, res) => {
   if (!tiktokHostAllowed(target)) return res.status(400).json({ error: 'Dirección de video no válida.' });
   try {
     const up = await fetch(target, {
-      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36', 'Referer': 'https://www.tiktok.com/' },
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'Accept': 'video/webm,video/mp4,video/*;q=0.9,*/*;q=0.5',
+        'Accept-Language': 'es-ES,es;q=0.9,en;q=0.8',
+        'Accept-Encoding': 'identity',
+        'Range': 'bytes=0-',
+        'Referer': 'https://www.tiktok.com/',
+        'Origin': 'https://www.tiktok.com',
+        'Sec-Fetch-Dest': 'video',
+        'Sec-Fetch-Mode': 'no-cors',
+        'Sec-Fetch-Site': 'cross-site',
+      },
       signal: AbortSignal.timeout(30000),
     });
     if (!up.ok) return res.status(502).json({ error: 'TikTok no entregó el video.' });
