@@ -1752,25 +1752,6 @@ document.getElementById('stats-download')?.addEventListener('click', async () =>
     renderWallpapers();
   };
   const filterClick = (kind) => document.querySelector(`.wall-filters [data-kind="${kind}"]`)?.click();
-  const atajos = [
-    ...WALL_CATALOG.map((name) => [name, () => { wallCat = name; setSearch(''); }]),
-    ['Móvil', () => filterClick('movil')],
-    ['PC', () => filterClick('pc')],
-    ['Todos', () => { wallCat = ''; setSearch(''); filterClick('todos'); }],
-  ];
-  atajos.forEach(([label, action]) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = label;
-    b.addEventListener('mousedown', (e) => e.preventDefault());
-    b.addEventListener('click', () => {
-      action();
-      bar.classList.remove('is-open');
-      hashBtn.setAttribute('aria-pressed', 'false');
-    });
-    panel.append(b);
-  });
-
   const ICON_SEARCH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
   const ICON_HASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 3 7 21M17 3l-2 18M4 9h17M3 15h17"/></svg>';
   const searchBtn = document.createElement('button');
@@ -1779,36 +1760,21 @@ document.getElementById('stats-download')?.addEventListener('click', async () =>
   searchBtn.setAttribute('aria-label', 'Buscar fondos');
   searchBtn.setAttribute('aria-pressed', 'false');
   searchBtn.innerHTML = ICON_SEARCH + '<span>Buscar</span>';
-  const hashBtn = document.createElement('button');
-  hashBtn.type = 'button';
-  hashBtn.className = 'nav-tool';
-  hashBtn.setAttribute('aria-label', 'Atajos de búsqueda');
-  hashBtn.setAttribute('aria-pressed', 'false');
-  hashBtn.innerHTML = ICON_HASH + '<span>Atajos</span>';
-  nav.append(searchBtn, hashBtn);
+  nav.append(searchBtn);
 
   searchBtn.addEventListener('click', () => {
     const on = !bar.classList.contains('is-search');
     bar.classList.toggle('is-search', on);
     bar.classList.remove('is-open');
     searchBtn.setAttribute('aria-pressed', String(on));
-    hashBtn.setAttribute('aria-pressed', 'false');
-  });
-  hashBtn.addEventListener('click', () => {
-    const on = !bar.classList.contains('is-open');
-    bar.classList.toggle('is-open', on);
-    bar.classList.remove('is-search');
-    hashBtn.setAttribute('aria-pressed', String(on));
-    searchBtn.setAttribute('aria-pressed', 'false');
   });
 
   // Al tocar fuera de la barra, se cierran el campo y los atajos
   document.addEventListener('pointerdown', (event) => {
-    if (bar.contains(event.target) || event.target === searchBtn || event.target === hashBtn) return;
+    if (bar.contains(event.target) || event.target === searchBtn ) return;
     if (!bar.classList.contains('is-search') && !bar.classList.contains('is-open')) return;
     bar.classList.remove('is-search', 'is-open');
     searchBtn.setAttribute('aria-pressed', 'false');
-    hashBtn.setAttribute('aria-pressed', 'false');
     input.blur();
   });
   input.addEventListener('input', () => setSearch(input.value));
