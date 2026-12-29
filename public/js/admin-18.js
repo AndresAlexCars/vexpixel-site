@@ -78,7 +78,8 @@ async function iniciar() {
         });
         card.appendChild(btn);
       }
-      btn.textContent = adultos.has(id) ? 'Quitar +18' : 'Marcar +18';
+      const texto = adultos.has(id) ? 'Quitar +18' : 'Marcar +18';
+      if (btn.textContent !== texto) btn.textContent = texto;
       if (idsFotos.has(id) && !card.querySelector(':scope > .vx-editar')) {
         const ed = document.createElement('button');
         ed.type = 'button';
