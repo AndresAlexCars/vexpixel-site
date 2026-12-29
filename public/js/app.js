@@ -946,7 +946,29 @@ function wallCard(item) {
   img.addEventListener('load', detectImageQuality, { once: true });
   img.addEventListener('error', () => { quality.textContent = 'CALIDAD N/D'; quality.dataset.level = 'unknown'; }, { once: true });
   if (img.complete && img.naturalWidth) detectImageQuality();
-  media.append(img, quality);
+  if (Array.isArray(item.images) && item.images.length > 1) {
+    const track = document.createElement('div');
+    track.className = 'wall-slider';
+    const total = item.images.length;
+    const cuenta = document.createElement('span');
+    cuenta.className = 'wall-slider__count';
+    cuenta.textContent = `1 / ${total}`;
+    item.images.forEach((u, k) => {
+      const slide = document.createElement('div');
+      slide.className = 'wall-slide';
+      const im = k === 0 ? img : document.createElement('img');
+      if (k > 0) { im.src = u; im.alt = item.title; im.loading = 'lazy'; im.decoding = 'async'; }
+      slide.append(im);
+      track.append(slide);
+    });
+    track.addEventListener('scroll', () => {
+      const k = Math.round(track.scrollLeft / (track.clientWidth || 1));
+      cuenta.textContent = `${Math.min(k + 1, total)} / ${total}`;
+    }, { passive: true });
+    media.append(track, quality, cuenta);
+  } else {
+    media.append(img, quality);
+  }
   const info = document.createElement('div');
   info.className = 'wall-card__info';
   const title = document.createElement('strong');
@@ -1112,8 +1134,36 @@ document.querySelectorAll('.wall-filters [data-kind]').forEach((btn) => {
 
 if (wall.file) wall.file.multiple = true;
 
+// Publica varias fotos como una sola tarjeta deslizable
+async function publicarGrupo(files, titles, code, category) {
+  wall.upload.disabled = true;
+  const desc = document.getElementById('wall-desc')?.value.trim() || '';
+  window.__wallDesc = desc;
+  const titulo = (titles[0] || 'Fondo').trim();
+  const ids = [];
+  try {
+    for (let i = 0; i < files.length; i++) {
+      toast(`Subiendo ${i + 1} de ${files.length}…`);
+      const r = await api.uploadWallpaper(files[i], wall.kind.value, titulo, code, category);
+      ids.push(r.id);
+    }
+    toast('Creando la tarjeta…');
+    await api.groupWallpapers({ title: titulo, description: desc, category, kind: wall.kind.value, ids }, code);
+    toast(`Publicado como una tarjeta con ${ids.length} fotos.`);
+  } catch (err) {
+    toast(err.message || 'No se pudo publicar el grupo.');
+  }
+  wall.file.value = '';
+  wall.title.value = '';
+  wall.upload.disabled = false;
+  await loadWallpapers();
+}
+
 // Sube la lista de archivos con los nombres ya editados
 async function publishWallpapers(files, titles, code, category = '') {
+  if (document.getElementById('wall-grupo')?.checked && files.length > 1) {
+    return publicarGrupo(files, titles, code, category);
+  }
   wall.upload.disabled = true;
   let ok = 0;
   let fail = 0;

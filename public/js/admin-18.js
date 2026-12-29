@@ -35,14 +35,22 @@ async function iniciar() {
 
   function ponerCampoDescripcion() {
     const campo = document.querySelector('input[placeholder="Título del fondo"]');
-    if (!campo || document.getElementById('wall-desc')) return;
-    const d = document.createElement('input');
-    d.id = 'wall-desc';
-    d.placeholder = 'Descripción (opcional)';
-    d.maxLength = 300;
-    d.className = campo.className;
-    d.style.cssText = campo.style.cssText;
-    campo.after(d);
+    if (!campo) return;
+    if (!document.getElementById('wall-desc')) {
+      const d = document.createElement('input');
+      d.id = 'wall-desc';
+      d.placeholder = 'Descripción (opcional)';
+      d.maxLength = 300;
+      d.className = campo.className;
+      d.style.cssText = campo.style.cssText;
+      campo.after(d);
+    }
+    if (!document.getElementById('wall-grupo')) {
+      const lbl = document.createElement('label');
+      lbl.style.cssText = 'display:flex;align-items:center;gap:8px;margin:8px 0;font-size:14px;color:#cfd3f5;';
+      lbl.innerHTML = '<input type="checkbox" id="wall-grupo"> Publicar las fotos seleccionadas como una sola tarjeta deslizable';
+      document.getElementById('wall-desc').after(lbl);
+    }
   }
 
   async function pintar() {
