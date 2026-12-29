@@ -1929,8 +1929,31 @@ document.getElementById('stats-download')?.addEventListener('click', async () =>
       });
       const data = await res.json();
       if (res.ok && Array.isArray(data.images) && data.images.length) {
-        resultBox.innerHTML = '<div class="ig-fotos">' + data.images.map((u) =>
-          `<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="Foto de Instagram" loading="lazy" onerror="this.closest('a').remove()"></a>`).join('') + '</div>';
+        const imgs = data.images;
+        resultBox.innerHTML = `
+          <div class="igc">
+            <div class="igc-track">${imgs.map((u, k) =>
+              `<div class="igc-slide" data-i="${k}"><img src="${u}" alt="Foto ${k + 1} de Instagram" loading="lazy" onerror="this.closest('.igc-slide').remove()"></div>`).join('')}</div>
+            <div class="igc-count"><span class="igc-actual">1</span> / ${imgs.length}</div>
+            <div class="igc-thumbs">${imgs.map((u, k) =>
+              `<button type="button" class="igc-thumb${k === 0 ? ' on' : ''}" data-i="${k}"><img src="${u}" alt="" loading="lazy"></button>`).join('')}</div>
+          </div>`;
+        const track = resultBox.querySelector('.igc-track');
+        const thumbs = resultBox.querySelectorAll('.igc-thumb');
+        const actual = resultBox.querySelector('.igc-actual');
+        const marcar = () => {
+          const ancho = track.clientWidth || 1;
+          const k = Math.round(track.scrollLeft / ancho);
+          actual.textContent = String(k + 1);
+          thumbs.forEach((t, n) => t.classList.toggle('on', n === k));
+          const t = thumbs[k];
+          if (t) t.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+        };
+        track.addEventListener('scroll', marcar, { passive: true });
+        thumbs.forEach((t) => t.addEventListener('click', () => {
+          const k = Number(t.dataset.i);
+          track.scrollTo({ left: k * track.clientWidth, behavior: 'smooth' });
+        }));
         resultBox.hidden = false;
         return;
       }
