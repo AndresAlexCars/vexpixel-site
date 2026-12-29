@@ -14,7 +14,7 @@ import { generate } from '../services/generator.js';
 import { checkPrompt } from '../services/moderation.js';
 import { clearItems, deleteItem, listItems } from '../services/store.js';
 import { presignUrl, putStream, r2Enabled } from '../services/r2.js';
-import { addWallpaper, detectImage, listWallpapers, reactWallpaper, recordView, removeWallpaper, statsCsv, updateWallpaperMeta } from '../services/wallpapers.js';
+import { addWallpaper, detectImage, listWallpapers, reactWallpaper, recordView, removeWallpaper, statsCsv, updateWallpaperMeta, groupWallpapers } from '../services/wallpapers.js';
 import { addVideo, addYoutube, detectVideo, extractYoutubeId, listVideos, registerVideo, removeVideo, setVideoMetaIfMissing, addVideoView, extractStreamableId } from '../services/videos.js';
 
 // Instagram es una función pública del sitio: no debe depender del ID del
@@ -392,6 +392,17 @@ apiRouter.post('/wallpapers/:id/react', async (req, res) => {
 });
 
 // Editar datos de un fondo ya subido (solo administrador)
+apiRouter.post('/wallpapers/group', express.json({ limit: '20kb' }), async (req, res) => {
+  const ok = checkAdmin(req);
+  if (ok === 'off') return res.status(503).json({ error: 'El panel no está configurado (falta ADMIN_CODE).' });
+  if (!ok) return res.status(401).json({ error: 'Código de administrador incorrecto.' });
+  const { title, description, category, kind, ids } = req.body || {};
+  if (!Array.isArray(ids) || ids.length < 2 || ids.length > 20) return res.status(400).json({ error: 'Elige entre 2 y 20 fotos.' });
+  const item = await groupWallpapers(ids.map(String), { title, description, category, kind });
+  if (!item) return res.status(400).json({ error: 'No se encontraron esas fotos.' });
+  res.status(201).json({ ok: true, id: item.id });
+});
+
 apiRouter.post('/wallpapers/:id/meta', express.json({ limit: '10kb' }), async (req, res) => {
   const ok = checkAdmin(req);
   if (ok === 'off') return res.status(503).json({ error: 'El panel no está configurado (falta ADMIN_CODE).' });
