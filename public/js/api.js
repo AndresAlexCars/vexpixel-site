@@ -143,6 +143,8 @@ export const api = {
       body: blob,
       headers: { 'Content-Type': blob.type, 'X-Kind': kind, 'X-Title': encodeURIComponent(title), 'X-Category': encodeURIComponent(category), 'X-Description': encodeURIComponent(window.__wallDesc || ''), 'X-Admin-Code': adminCode },
     }),
+  groupWallpapers: (payload, adminCode) =>
+    raw('/api/wallpapers/group', { method: 'POST', body: JSON.stringify(payload), headers: { 'Content-Type': 'application/json', 'X-Admin-Code': adminCode } }),
   config: () => request('/api/config'),
   chat: (messages, provider) => request('/api/chat', { method: 'POST', body: { messages, provider } }),
   generate: (params) => raw('/api/generate', { method: 'POST', body: JSON.stringify(params), headers: { 'Content-Type': 'application/json', 'X-Admin-Code': safeGet('sakuga.adminCode') || '' } }),
