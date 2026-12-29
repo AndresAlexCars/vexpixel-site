@@ -1960,3 +1960,16 @@ body:has(#settings) { background: var(--bg, #0b0e1a); margin: 0; }
 .ig-fotos img { width: 100%; border-radius: 10px; display: block; }
 
 .ig-fotos img { object-fit: contain; max-height: 360px; background: #0b0e1a; }
+
+/* Carrusel de fotos de Instagram (estilo visor de medios) */
+.igc { margin-top: 10px; }
+.igc-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 14px; background: #000; }
+.igc-track::-webkit-scrollbar { display: none; }
+.igc-slide { flex: 0 0 100%; scroll-snap-align: center; display: flex; align-items: center; justify-content: center; min-height: 240px; }
+.igc-slide img { max-width: 100%; max-height: 62vh; object-fit: contain; display: block; }
+.igc-count { text-align: center; margin: 8px 0 6px; font-size: 13px; opacity: .8; }
+.igc-thumbs { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 8px; scrollbar-width: none; }
+.igc-thumbs::-webkit-scrollbar { display: none; }
+.igc-thumb { flex: 0 0 auto; width: 52px; height: 52px; padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; background: #111; cursor: pointer; opacity: .6; }
+.igc-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.igc-thumb.on { border-color: #fff; opacity: 1; }
