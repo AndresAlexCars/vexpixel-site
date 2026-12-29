@@ -949,6 +949,8 @@ function wallCard(item) {
   if (Array.isArray(item.images) && item.images.length > 1) {
     const track = document.createElement('div');
     track.className = 'wall-slider';
+    media.style.height = 'auto';
+    media.style.aspectRatio = item.kind === 'pc' ? '16 / 9' : '3 / 4';
     const total = item.images.length;
     const cuenta = document.createElement('span');
     cuenta.className = 'wall-slider__count';
